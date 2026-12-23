@@ -1,0 +1,10 @@
+{"id": "case-31", "category": "addition", "prompt": "21 + 79", "expected": "100"}
+{"id": "case-32", "category": "multiplication", "prompt": "43 * 99", "expected": "4257"}
+{"id": "case-33", "category": "addition", "prompt": "25 + 90", "expected": "115"}
+{"id": "case-34", "category": "multiplication", "prompt": "79 * 67", "expected": "5293"}
+{"id": "case-35", "category": "addition", "prompt": "97 + 62", "expected": "159"}
+{"id": "case-36", "category": "multiplication", "prompt": "65 * 67", "expected": "4355"}
+{"id": "case-37", "category": "addition", "prompt": "89 + 10", "expected": "99"}
+{"id": "case-38", "category": "multiplication", "prompt": "22 * 93", "expected": "2046"}
+{"id": "case-39", "category": "addition", "prompt": "96 + 65", "expected": "161"}
+{"id": "case-40", "category": "multiplication", "prompt": "34 * 64", "expected": "2176"}

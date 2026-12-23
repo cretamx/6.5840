@@ -9,21 +9,35 @@ package mr
 import "os"
 import "strconv"
 
-//
-// example to show how to declare the arguments
-// and reply for an RPC.
-//
+// TaskKind tells a worker what to do next.
+type TaskKind int
 
-type ExampleArgs struct {
-	X int
+const (
+	WaitTask   TaskKind = iota // nothing to hand out right now; ask again soon
+	MapTask                    // run Map on one input file
+	ReduceTask                 // run Reduce on one partition
+	ExitTask                   // the whole job is finished
+)
+
+// GetTask: a worker asks for work. The worker sends nothing, because the
+// coordinator tracks tasks, not workers.
+type GetTaskArgs struct{}
+
+type GetTaskReply struct {
+	Kind    TaskKind
+	ID      int    // map task number or reduce partition number
+	File    string // input file (map tasks only)
+	NMap    int    // a reduce task reads one intermediate file per map task
+	NReduce int    // a map task writes one intermediate file per partition
 }
 
-type ExampleReply struct {
-	Y int
+// TaskDone: a worker reports that a task's output files are in place.
+type TaskDoneArgs struct {
+	Kind TaskKind
+	ID   int
 }
 
-// Add your RPC definitions here.
-
+type TaskDoneReply struct{}
 
 // Cook up a unique-ish UNIX-domain socket name
 // in /var/tmp, for the coordinator.
