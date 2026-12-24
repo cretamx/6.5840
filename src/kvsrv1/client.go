@@ -1,11 +1,16 @@
 package kvsrv
 
 import (
+	"time"
+
 	"6.5840/kvsrv1/rpc"
 	"6.5840/kvtest1"
 	"6.5840/tester1"
 )
 
+
+// how long to wait before resending an RPC that got no reply
+const retryDelay = 100 * time.Millisecond
 
 type Clerk struct {
 	clnt   *tester.Clnt
@@ -14,7 +19,6 @@ type Clerk struct {
 
 func MakeClerk(clnt *tester.Clnt, server string) kvtest.IKVClerk {
 	ck := &Clerk{clnt: clnt, server: server}
-	// You may add code here.
 	return ck
 }
 
@@ -29,8 +33,16 @@ func MakeClerk(clnt *tester.Clnt, server string) kvtest.IKVClerk {
 // must match the declared types of the RPC handler function's
 // arguments. Additionally, reply must be passed as a pointer.
 func (ck *Clerk) Get(key string) (string, rpc.Tversion, rpc.Err) {
-	// You will have to modify this function.
-	return "", 0, rpc.ErrNoKey
+	args := rpc.GetArgs{Key: key}
+	for {
+		// A fresh reply each time: labgob complains if we decode into a
+		// variable that already holds something.
+		var reply rpc.GetReply
+		if ck.clnt.Call(ck.server, "KVServer.Get", &args, &reply) {
+			return reply.Value, reply.Version, reply.Err
+		}
+		time.Sleep(retryDelay) // reading twice is harmless, so just retry
+	}
 }
 
 // Put updates key with value only if the version in the
@@ -51,6 +63,17 @@ func (ck *Clerk) Get(key string) (string, rpc.Tversion, rpc.Err) {
 // must match the declared types of the RPC handler function's
 // arguments. Additionally, reply must be passed as a pointer.
 func (ck *Clerk) Put(key, value string, version rpc.Tversion) rpc.Err {
-	// You will have to modify this function.
-	return rpc.ErrNoKey
+	args := rpc.PutArgs{Key: key, Value: value, Version: version}
+	for resend := false; ; resend = true {
+		var reply rpc.PutReply
+		if ck.clnt.Call(ck.server, "KVServer.Put", &args, &reply) {
+			if reply.Err == rpc.ErrVersion && resend {
+				// Someone has moved the version on. It may have been our
+				// own earlier attempt, whose reply was lost.
+				return rpc.ErrMaybe
+			}
+			return reply.Err
+		}
+		time.Sleep(retryDelay)
+	}
 }
